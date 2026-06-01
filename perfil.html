@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Perfil — Vigía</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="index.html" class="navbar-brand">
+    <div class="brand-icon">👁</div>
+    Vigía<span>.</span>
+  </a>
+  <div class="navbar-links">
+    <a href="index.html">Inicio</a>
+    <a href="panel.html" class="btn-nav">Panel Privado</a>
+  </div>
+</nav>
+
+<div id="not-found" style="display:none;text-align:center;padding:5rem 2rem">
+  <div style="font-size:3rem;margin-bottom:1rem">🔍</div>
+  <h2 style="font-family:var(--font-display);color:var(--navy);margin-bottom:.5rem">Concejal no encontrado</h2>
+  <p style="color:var(--text-muted);margin-bottom:1.5rem">No existe ese perfil en nuestra base de datos.</p>
+  <a href="index.html" class="btn btn-primary">Volver al inicio</a>
+</div>
+
+<div id="perfil-app" style="display:none">
+
+  <!-- HEADER -->
+  <div class="perfil-header">
+    <div class="perfil-header-inner">
+      <div class="perfil-avatar" id="ph-avatar"></div>
+      <div class="perfil-info">
+        <h1 id="ph-nombre"></h1>
+        <span class="partido" id="ph-partido"></span>
+        <div class="perfil-meta">
+          <span>📍 <span id="ph-distrito"></span></span>
+          <span>🗓 Mandato <span id="ph-mandato"></span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container page-content">
+
+    <div class="breadcrumb">
+      <a href="index.html">Inicio</a>
+      <span>/</span>
+      <span id="bc-distrito"></span>
+      <span>/</span>
+      <span id="bc-nombre"></span>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-icon blue">📋</div>
+        <div>
+          <div class="stat-value" id="st-proyectos">—</div>
+          <div class="stat-label">Proyectos presentados</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green">✅</div>
+        <div>
+          <div class="stat-value" id="st-asistencia">—</div>
+          <div class="stat-label">Asistencia a sesiones</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon purple">🗳️</div>
+        <div>
+          <div class="stat-value" id="st-votos">—</div>
+          <div class="stat-label">Votaciones registradas</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon orange">📱</div>
+        <div>
+          <div class="stat-value" id="st-seguidores">—</div>
+          <div class="stat-label">Seguidores (IG)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VOTACIONES -->
+    <div class="section">
+      <h3 class="section-title">🗳️ Historial de votaciones</h3>
+      <div id="votaciones-list"></div>
+    </div>
+
+    <!-- PROYECTOS -->
+    <div class="section">
+      <h3 class="section-title">📋 Proyectos presentados</h3>
+      <div id="proyectos-list"></div>
+    </div>
+
+    <!-- REDES -->
+    <div class="section">
+      <h3 class="section-title">📱 Redes sociales</h3>
+      <div class="redes-grid" id="redes-grid"></div>
+    </div>
+
+    <!-- COMPARAR -->
+    <div class="section">
+      <div class="compare-bar">
+        <p>⚖️ Comparar con otro concejal del mismo distrito</p>
+        <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap">
+          <select class="compare-select" id="compare-select">
+            <option value="">— Seleccioná —</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="doCompare()">Comparar</button>
+        </div>
+      </div>
+      <div id="compare-section">
+        <h3 class="section-title">⚖️ Comparación</h3>
+        <div style="overflow-x:auto">
+          <table class="compare-table" id="compare-table"></table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /container -->
+</div><!-- /perfil-app -->
+
+<footer>
+  <strong>Vigía</strong> · Transparencia política municipal · Conurbano Bonaerense, Argentina
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script>
+// Parse URL params
+const params = new URLSearchParams(window.location.search);
+const distrito = params.get('d') || 'berazategui';
+const id       = params.get('id') || 'juan-rodriguez';
+
+const concejal = getConcejal(distrito, id);
+
+if (!concejal) {
+  document.getElementById('not-found').style.display = 'block';
+} else {
+  document.getElementById('perfil-app').style.display = 'block';
+  renderPerfil(concejal);
+}
+
+function initials(n) { return n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
+
+function voteBadge(v) {
+  if (v === 'A FAVOR')   return '<span class="badge badge-green">✓ A FAVOR</span>';
+  if (v === 'EN CONTRA') return '<span class="badge badge-red">✗ EN CONTRA</span>';
+  return '<span class="badge badge-gray">— ABSTENCIÓN</span>';
+}
+function voteBarClass(v) {
+  if (v === 'A FAVOR')   return 'favor';
+  if (v === 'EN CONTRA') return 'contra';
+  return 'abstencion';
+}
+function proyectoBadge(e) {
+  if (e === 'Aprobado')    return '<span class="badge badge-green">✓ Aprobado</span>';
+  if (e === 'Rechazado')   return '<span class="badge badge-red">✗ Rechazado</span>';
+  return '<span class="badge badge-yellow">⏳ En comisión</span>';
+}
+
+function renderPerfil(c) {
+  document.title = `${c.nombre} — Vigía`;
+  document.getElementById('ph-avatar').textContent   = initials(c.nombre);
+  document.getElementById('ph-nombre').textContent   = c.nombre;
+  document.getElementById('ph-partido').textContent  = `🏛 ${c.partido}`;
+  document.getElementById('ph-distrito').textContent = c.distrito.charAt(0).toUpperCase()+c.distrito.slice(1);
+  document.getElementById('ph-mandato').textContent  = c.mandato;
+  document.getElementById('bc-distrito').textContent = c.distrito.charAt(0).toUpperCase()+c.distrito.slice(1);
+  document.getElementById('bc-nombre').textContent   = c.nombre;
+
+  const extraProyectos = getStoredProjects(c.id);
+  const allProyectos = [...c.proyectos, ...extraProyectos];
+  const extraVotos = getStoredVotes(c.id);
+  const allVotos = [...c.votaciones, ...extraVotos];
+
+  document.getElementById('st-proyectos').textContent  = allProyectos.length;
+  document.getElementById('st-asistencia').textContent = `${c.asistencia}%`;
+  document.getElementById('st-votos').textContent      = allVotos.length;
+  document.getElementById('st-seguidores').textContent = (c.redes.instagram.seguidores/1000).toFixed(1)+'k';
+
+  // Votaciones
+  const vl = document.getElementById('votaciones-list');
+  if (!allVotos.length) {
+    vl.innerHTML = `<div class="empty-state"><div class="empty-icon">🗳️</div><p>Sin votaciones registradas</p></div>`;
+  } else {
+    vl.innerHTML = allVotos.map(v => `
+      <div class="card">
+        <div class="vote-bar ${voteBarClass(v.voto)}"></div>
+        <div class="card-body">
+          <div class="card-title">${v.proyecto}</div>
+          <div class="card-meta">📅 ${v.fecha}</div>
+        </div>
+        ${voteBadge(v.voto)}
+      </div>
+    `).join('');
+  }
+
+  // Proyectos
+  const pl = document.getElementById('proyectos-list');
+  if (!allProyectos.length) {
+    pl.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><p>Sin proyectos registrados</p></div>`;
+  } else {
+    pl.innerHTML = allProyectos.map(p => `
+      <div class="card">
+        <div class="card-body">
+          <div class="card-title">${p.titulo}</div>
+          <div class="card-meta">📅 ${p.fecha}</div>
+        </div>
+        ${proyectoBadge(p.estado)}
+      </div>
+    `).join('');
+  }
+
+  // Redes
+  const rg = document.getElementById('redes-grid');
+  rg.innerHTML = `
+    <div class="red-card">
+      <div class="red-icon ig">📸</div>
+      <div>
+        <div class="red-number">${c.redes.instagram.seguidores.toLocaleString('es-AR')}</div>
+        <div class="red-label">Instagram · Seguidores</div>
+        <div style="margin-top:.4rem">
+          <span class="badge badge-blue">💡 ${c.redes.instagram.engagement}% engagement</span>
+        </div>
+      </div>
+    </div>
+    <div class="red-card">
+      <div class="red-icon tw">🐦</div>
+      <div>
+        <div class="red-number">${c.redes.twitter.seguidores.toLocaleString('es-AR')}</div>
+        <div class="red-label">Twitter/X · Seguidores</div>
+      </div>
+    </div>
+  `;
+
+  // Compare selector
+  const sel = document.getElementById('compare-select');
+  const otros = getConcejalesByDistrito(c.distrito).filter(x => x.id !== c.id);
+  otros.forEach(o => {
+    const opt = document.createElement('option');
+    opt.value = o.id;
+    opt.textContent = o.nombre;
+    sel.appendChild(opt);
+  });
+  if (!otros.length) {
+    document.querySelector('.compare-bar').style.display = 'none';
+  }
+
+  window._currentConcejal = c;
+}
+
+function doCompare() {
+  const sel = document.getElementById('compare-select');
+  if (!sel.value) return showToast('Seleccioná un concejal para comparar', 'red');
+  const otro = getConcejal(distrito, sel.value);
+  if (!otro) return;
+  const a = window._currentConcejal;
+
+  const extraA = getStoredProjects(a.id);
+  const extraB = getStoredProjects(otro.id);
+
+  const rows = [
+    ['📋 Proyectos', [...a.proyectos, ...extraA].length, [...otro.proyectos, ...extraB].length],
+    ['✅ Asistencia', `${a.asistencia}%`, `${otro.asistencia}%`],
+    ['🗳️ Votaciones', [...a.votaciones, ...getStoredVotes(a.id)].length, [...otro.votaciones, ...getStoredVotes(otro.id)].length],
+    ['🏛 Partido', a.partido, otro.partido],
+    ['📸 Seguidores IG', a.redes.instagram.seguidores.toLocaleString('es-AR'), otro.redes.instagram.seguidores.toLocaleString('es-AR')],
+    ['💡 Engagement IG', `${a.redes.instagram.engagement}%`, `${otro.redes.instagram.engagement}%`],
+    ['🐦 Seguidores X', a.redes.twitter.seguidores.toLocaleString('es-AR'), otro.redes.twitter.seguidores.toLocaleString('es-AR')],
+  ];
+
+  const table = document.getElementById('compare-table');
+  table.innerHTML = `
+    <thead>
+      <tr>
+        <th>Métrica</th>
+        <th>${a.nombre}</th>
+        <th>${otro.nombre}</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rows.map(([label, va, vb]) => `<tr><td>${label}</td><td><strong>${va}</strong></td><td>${vb}</td></tr>`).join('')}
+    </tbody>
+  `;
+  const cs = document.getElementById('compare-section');
+  cs.classList.add('visible');
+  cs.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function showToast(msg, type='green') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.className = 'toast', 2800);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vigía — Transparencia Política Municipal</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="index.html" class="navbar-brand">
+    <div class="brand-icon">👁</div>
+    Vigía<span>.</span>
+  </a>
+  <div class="navbar-links">
+    <a href="index.html">Inicio</a>
+    <a href="panel.html" class="btn-nav">Panel Privado</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-eyebrow">🏛 Conurbano Bonaerense</div>
+  <h1>Conocé a tus<br><em>concejales</em></h1>
+  <p>Transparencia política municipal. Seguí el historial de votaciones, proyectos y asistencia de los representantes de tu distrito.</p>
+
+  <div class="search-box">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="search-input" placeholder="Buscá un concejal o distrito..." autocomplete="off">
+    <div id="search-results"></div>
+  </div>
+</section>
+
+<section class="features">
+  <h2 style="font-family:var(--font-display);font-size:1.5rem;font-weight:800;color:var(--navy);text-align:center">¿Qué podés ver en Vigía?</h2>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#DBEAFE">🗳️</div>
+      <h3>Historial de votaciones</h3>
+      <p>Cada voto registrado con fecha, proyecto y resultado. Verde, rojo o gris: sin ambigüedades.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#DCFCE7">📋</div>
+      <h3>Proyectos presentados</h3>
+      <p>Estado actualizado de cada iniciativa: aprobada, rechazada o en comisión.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#F3E8FF">📊</div>
+      <h3>Asistencia a sesiones</h3>
+      <p>Porcentaje real de presencia en el concejo deliberante.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#FEF3C7">⚖️</div>
+      <h3>Comparación directa</h3>
+      <p>Enfrentá métricas de dos concejales del mismo distrito lado a lado.</p>
+    </div>
+  </div>
+</section>
+
+<div style="background:var(--navy);padding:2.5rem 1.5rem;text-align:center">
+  <p style="color:rgba(255,255,255,.55);font-size:.9rem;max-width:520px;margin:0 auto">
+    <strong style="color:var(--white)">MVP — Prototipo demostrativo.</strong> Los datos de Juan Rodríguez son de ejemplo. 
+    Si sos concejal o trabajás en transparencia, <a href="panel.html" style="color:var(--blue-light)">accedé al panel privado</a>.
+  </p>
+</div>
+
+<footer>
+  <strong>Vigía</strong> · Transparencia política municipal · Conurbano Bonaerense, Argentina
+</footer>
+
+<script src="data.js"></script>
+<script>
+const input = document.getElementById('search-input');
+const resultsEl = document.getElementById('search-results');
+
+function initials(name) {
+  return name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+}
+
+function renderResults(list) {
+  resultsEl.innerHTML = '';
+  if (!list.length) return;
+  list.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'search-result-item';
+    div.innerHTML = `
+      <div class="search-result-avatar">${initials(c.nombre)}</div>
+      <div class="search-result-info">
+        <div class="search-result-name">${c.nombre}</div>
+        <div class="search-result-meta">${c.partido} · ${c.distrito.charAt(0).toUpperCase()+c.distrito.slice(1)}</div>
+      </div>
+      <div class="search-result-arrow">→</div>
+    `;
+    div.addEventListener('click', () => {
+      window.location.href = `perfil.html?d=${c.distrito}&id=${c.id}`;
+    });
+    resultsEl.appendChild(div);
+  });
+}
+
+input.addEventListener('input', () => {
+  const q = input.value.trim().toLowerCase();
+  if (!q) { resultsEl.innerHTML = ''; return; }
+  const filtered = VIGIA_DATA.concejales.filter(c =>
+    c.nombre.toLowerCase().includes(q) ||
+    c.partido.toLowerCase().includes(q) ||
+    c.distrito.toLowerCase().includes(q)
+  );
+  renderResults(filtered.length ? filtered : []);
+  if (!filtered.length) {
+    resultsEl.innerHTML = '<div style="text-align:center;padding:.8rem;color:rgba(255,255,255,.45);font-size:.85rem">No se encontraron concejales</div>';
+  }
+});
+
+input.addEventListener('focus', () => {
+  if (!input.value) renderResults(VIGIA_DATA.concejales);
+});
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.search-box')) resultsEl.innerHTML = '';
+});
+</script>
+</body>
+</html>
